@@ -722,7 +722,6 @@
                 `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200">${b}</span>`
             ).join(' ');
 
-            const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(school.name + ' ' + school.address)}`;
             const sourcePill = school.sourceTag
                 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/20 text-white">${school.sourceTag}</span>`
                 : '';
@@ -760,58 +759,58 @@
                             ${distText}
                         </div>
 
-                        ${admissionHint}
-
-                        <div>
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                                ${school.type === 'Montessori' ? 'Schulart & Abschlüsse' : 'Ausbildungsrichtungen / Zweige'}
+                        <div class="pt-2 space-y-1.5">
+                            <div class="flex items-center gap-1.5">
+                                <a href="${school.web}" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold text-center text-[11px] transition">
+                                    <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Website
+                                </a>
+                                <button onclick="toggleRouteModes('${school.id}')" class="py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px] transition cursor-pointer" title="Route in Google Maps planen">
+                                    <i class="fa-solid fa-diamond-turn-right mr-1"></i>Route
+                                </button>
+                                <button onclick="toggleFavorite('${school.id}')" class="py-1.5 px-2.5 rounded-lg border ${isFav ? 'bg-amber-50 border-amber-300 text-amber-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'} font-semibold text-[11px] transition cursor-pointer" title="Auf Merkliste setzen">
+                                    <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+                                </button>
                             </div>
-                            <div class="flex flex-wrap gap-1">${branchesHtml}</div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
-                            <div>
-                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Sprachenfolge</span>
-                                <span class="text-slate-700 font-medium">${school.languages.join(', ')}</span>
+                            <div id="routeModes-${school.id}" class="hidden grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100">
+                                <button onclick="openGoogleMapsRoute('${school.id}', 'driving')" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer" title="Route mit dem Auto in Google Maps öffnen">
+                                    <i class="fa-solid fa-car"></i>
+                                    <span>Auto</span>
+                                </button>
+                                <button onclick="openGoogleMapsRoute('${school.id}', 'transit')" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer" title="Route mit öffentlichen Verkehrsmitteln (ÖPNV) in Google Maps öffnen">
+                                    <i class="fa-solid fa-train-subway"></i>
+                                    <span>ÖPNV</span>
+                                </button>
+                                <button onclick="openGoogleMapsRoute('${school.id}', 'walking')" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1.5 transition cursor-pointer" title="Fußweg in Google Maps öffnen">
+                                    <i class="fa-solid fa-person-walking"></i>
+                                    <span>Zu Fuß</span>
+                                </button>
                             </div>
-                            <div>
-                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Ganztag / Hort</span>
-                                <span class="text-slate-700 font-medium">${school.ganztag}</span>
-                            </div>
-                        </div>
-
-                        <div class="bg-amber-50 border border-amber-200/80 rounded-lg p-2 text-[11px] text-amber-900">
-                            <i class="fa-regular fa-calendar mr-1 text-amber-600"></i>
-                            <strong>Infoabend / Termine 2027:</strong> ${school.infoAbend}
-                        </div>
-
-                        ${school.notes ? `<p class="text-[11px] text-slate-600 italic leading-relaxed">${school.notes}</p>` : ''}
-
-                        <div class="pt-1.5 border-t border-slate-100 space-y-1 text-[11px] text-slate-600">
-                            <div class="flex items-center gap-2">
-                                <i class="fa-solid fa-phone text-slate-400 w-3.5"></i>
-                                <a href="tel:${school.phone.replace(/\s+/g, '')}" class="hover:text-blue-600 font-medium">${school.phone}</a>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <i class="fa-solid fa-envelope text-slate-400 w-3.5"></i>
-                                <a href="mailto:${school.email}" class="hover:text-blue-600 truncate">${school.email}</a>
-                            </div>
-                        </div>
-
-                        <div class="pt-2 flex items-center gap-1.5">
-                            <a href="${school.web}" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold text-center text-[11px] transition">
-                                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Website
-                            </a>
-                            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition" title="In Google Maps öffnen">
-                                <i class="fa-solid fa-diamond-turn-right"></i> Route
-                            </a>
-                            <button onclick="toggleFavorite('${school.id}')" class="py-1.5 px-2.5 rounded-lg border ${isFav ? 'bg-amber-50 border-amber-300 text-amber-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'} font-semibold text-[11px] transition cursor-pointer" title="Auf Merkliste setzen">
-                                <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-star"></i>
-                            </button>
                         </div>
                     </div>
                 </div>
             `;
+        }
+
+        function toggleRouteModes(schoolId) {
+            const box = document.getElementById(`routeModes-${schoolId}`);
+            if (box) {
+                box.classList.toggle('hidden');
+            }
+        }
+
+        function openGoogleMapsRoute(schoolId, travelMode) {
+            const school = SCHOOLS.find(s => s.id === schoolId);
+            if (!school) return;
+
+            const destination = encodeURIComponent(`${school.name}, ${school.address}`);
+            let routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=${encodeURIComponent(travelMode)}`;
+
+            if (state.homeCoords) {
+                const origin = encodeURIComponent(`${state.homeCoords.lat},${state.homeCoords.lng}`);
+                routeUrl += `&origin=${origin}`;
+            }
+
+            window.open(routeUrl, '_blank', 'noopener,noreferrer');
         }
 
         // =========================================================================
@@ -1220,8 +1219,10 @@
                     let msg = 'Standort konnte nicht ermittelt werden.';
                     if (error.code === error.PERMISSION_DENIED) {
                         msg = 'Standortzugriff im Browser verweigert.';
+                    } else if (error.code === error.POSITION_UNAVAILABLE) {
+                        msg = 'Standortinformation derzeit nicht verfügbar.';
                     } else if (error.code === error.TIMEOUT) {
-                        msg = 'Zeitüberschreitung bei der Standortsuche.';
+                        msg = 'Zeitüberschreitung bei der Standortabfrage.';
                     }
                     if (status) status.textContent = msg;
                     showToast(msg);
