@@ -135,6 +135,11 @@
                 <span id="favCountBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-slate-800 text-white">0</span>
             </button>
 
+            <button onclick="toggleApiKeyModal(true)" id="gmapsKeyHeaderBtn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer" title="Google Maps API-Key für exakte Routenzeiten hinterlegen">
+                <i class="fa-solid fa-key text-slate-500"></i>
+                <span class="hidden lg:inline">Maps API</span>
+            </button>
+
             <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer" title="Für Google My Maps / Excel als CSV exportieren">
                 <i class="fa-solid fa-download"></i>
                 <span class="hidden lg:inline">My Maps CSV</span>
@@ -414,6 +419,42 @@
         </div>
     </div>
 
+    <!-- Modal: Google Maps Routes API Key -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-sm sm:text-base">Google Maps Routes API-Key</h2>
+                        <p class="text-xs text-slate-500">Exakte Google Maps Fahr- &amp; ÖPNV-Zeiten abrufen</p>
+                    </div>
+                </div>
+                <button onclick="toggleApiKeyModal(false)" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 text-xs text-slate-700">
+                <p class="leading-relaxed">
+                    Google Maps berechnet die exakten Fahr-, ÖPNV- (MVV) und Gehzeiten über die <strong>Google Routes API</strong> (erfordert einen kostenlosen Google Cloud API-Key mit aktivierter <em>Routes API</em>). Ohne API-Key werden unkalibrierte OpenStreetMap-Routenwerte angezeigt.
+                </p>
+                <div>
+                    <label for="googleMapsApiKeyInput" class="block font-semibold text-slate-800 mb-1">Google Maps API-Key (wird nur lokal im Browser gespeichert)</label>
+                    <input type="password" id="googleMapsApiKeyInput" placeholder="AIzaSy..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center gap-2">
+                <button onclick="clearGoogleMapsApiKey()" class="px-3 py-1.5 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50 border border-red-200 cursor-pointer">Entfernen</button>
+                <div class="flex gap-2">
+                    <button onclick="toggleApiKeyModal(false)" class="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-200 cursor-pointer">Abbrechen</button>
+                    <button onclick="saveGoogleMapsApiKey()" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Speichern</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Merkliste & Vergleich -->
     <div id="favoritesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-5">
         <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
@@ -567,12 +608,16 @@
             selectedSchoolId: null,
             homeCoords: null,
             mobileSidebarOpen: false,
-            mapStyle: 'roadmap'
+            mapStyle: 'roadmap',
+            googleMapsApiKey: '',
+            favSort: { column: 'name', direction: 'asc' },
+            favFilters: { name: '', type: 'ALL', district: '', branches: '', infoAbend: '' }
         };
 
         try {
             const savedFavs = JSON.parse(localStorage.getItem('muc_schools_favs_2027') || '[]');
             if (Array.isArray(savedFavs)) state.favorites = savedFavs;
+            state.googleMapsApiKey = localStorage.getItem('muc_schools_gmaps_api_key') || '';
         } catch (e) {
             state.favorites = [];
         }
@@ -842,6 +887,54 @@
 
         const routeDurationCache = {};
 
+        function toggleApiKeyModal(show) {
+            const modal = document.getElementById('apiKeyModal');
+            if (!modal) return;
+            if (show) {
+                const input = document.getElementById('googleMapsApiKeyInput');
+                if (input) input.value = state.googleMapsApiKey || '';
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function updateApiKeyHeaderIndicator() {
+            const btn = document.getElementById('gmapsKeyHeaderBtn');
+            if (!btn) return;
+            if (state.googleMapsApiKey) {
+                btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer';
+                btn.innerHTML = '<i class="fa-solid fa-key text-emerald-600"></i><span class="hidden lg:inline">Maps API aktiv</span>';
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer';
+                btn.innerHTML = '<i class="fa-solid fa-key text-slate-500"></i><span class="hidden lg:inline">Maps API</span>';
+            }
+        }
+
+        function saveGoogleMapsApiKey() {
+            const input = document.getElementById('googleMapsApiKeyInput');
+            const key = input ? input.value.trim() : '';
+            state.googleMapsApiKey = key;
+            try {
+                localStorage.setItem('muc_schools_gmaps_api_key', key);
+            } catch (e) {}
+            Object.keys(routeDurationCache).forEach(k => delete routeDurationCache[k]);
+            updateApiKeyHeaderIndicator();
+            toggleApiKeyModal(false);
+            showToast(key ? 'Google Maps API-Key gespeichert' : 'API-Key entfernt');
+        }
+
+        function clearGoogleMapsApiKey() {
+            state.googleMapsApiKey = '';
+            try {
+                localStorage.removeItem('muc_schools_gmaps_api_key');
+            } catch (e) {}
+            Object.keys(routeDurationCache).forEach(k => delete routeDurationCache[k]);
+            updateApiKeyHeaderIndicator();
+            toggleApiKeyModal(false);
+            showToast('Google Maps API-Key entfernt');
+        }
+
         function formatDurationShort(minutes) {
             if (!Number.isFinite(minutes) || minutes <= 0) return '--';
             const rounded = Math.max(1, Math.round(minutes));
@@ -900,6 +993,65 @@
             });
         }
 
+        async function fetchGoogleRouteDuration(origin, school, travelMode, apiKey) {
+            const body = {
+                origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
+                destination: { location: { latLng: { latitude: school.lat, longitude: school.lng } } },
+                travelMode: travelMode
+            };
+            if (travelMode === 'DRIVE') {
+                body.routingPreference = 'TRAFFIC_AWARE';
+            }
+            const resp = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Goog-Api-Key': apiKey,
+                    'X-Goog-FieldMask': 'routes.duration'
+                },
+                body: JSON.stringify(body)
+            });
+            if (!resp.ok) return null;
+            const data = await resp.json();
+            if (data.routes && data.routes[0] && data.routes[0].duration) {
+                const seconds = parseFloat(String(data.routes[0].duration).replace('s', ''));
+                if (Number.isFinite(seconds) && seconds > 0) {
+                    return formatDurationShort(seconds / 60);
+                }
+            }
+            return null;
+        }
+
+        async function fetchPublicTransitDuration(origin, school) {
+            try {
+                const url = `https://v6.db.transport.rest/journeys?from.latitude=${origin.lat}&from.longitude=${origin.lng}&from.address=${encodeURIComponent(origin.label || 'Start')}&to.latitude=${school.lat}&to.longitude=${school.lng}&to.address=${encodeURIComponent(school.name)}&results=2&stopovers=false`;
+                const resp = await fetch(url);
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data.journeys && data.journeys.length > 0) {
+                        let minMinutes = Infinity;
+                        for (const j of data.journeys) {
+                            if (j.legs && j.legs.length > 0) {
+                                const dep = new Date(j.legs[0].departure || j.legs[0].plannedDeparture).getTime();
+                                const arr = new Date(j.legs[j.legs.length - 1].arrival || j.legs[j.legs.length - 1].plannedArrival).getTime();
+                                const diffMin = (arr - dep) / 60000;
+                                if (Number.isFinite(diffMin) && diffMin > 0 && diffMin < minMinutes) {
+                                    minMinutes = diffMin;
+                                }
+                            }
+                        }
+                        if (Number.isFinite(minMinutes) && minMinutes < Infinity) {
+                            return formatDurationShort(minMinutes);
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            // Fallback transit estimate from straight-line distance if HAFAS endpoint is unreachable
+            const km = haversineKm(origin.lat, origin.lng, school.lat, school.lng);
+            return formatDurationShort(estimateTransitMinutes(km));
+        }
+
         async function updateRouteTimesForSchool(schoolId) {
             const school = SCHOOLS.find(s => s.id === schoolId);
             if (!school) return;
@@ -907,28 +1059,46 @@
             const origin = await resolveOriginForRoute(schoolId) || { lat: 48.1374, lng: 11.5755, isDefault: true, label: 'Marienplatz' };
             setRouteOriginLabel(schoolId, origin);
 
-            const cacheKey = `${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${school.id}`;
+            const apiKey = state.googleMapsApiKey;
+            const cacheKey = `${apiKey ? 'gmaps' : 'osm'}:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)}->${school.id}`;
             if (routeDurationCache[cacheKey]) {
                 const cached = routeDurationCache[cacheKey];
                 setRouteTimeLabels(schoolId, cached.driving, cached.transit, cached.walking);
                 return;
             }
 
-            // Immediate baseline estimates from Munich road/transit/walking speeds
-            const straightKm = haversineKm(origin.lat, origin.lng, school.lat, school.lng);
-            const roadKm = straightKm * 1.28;
-            let drivingText = formatDurationShort((roadKm / 30) * 60 + 3);
-            const transitText = formatDurationShort(estimateTransitMinutes(straightKm));
-            let walkingText = formatDurationShort((roadKm / 4.8) * 60);
+            setRouteTimeLabels(schoolId, '...', '...', '...');
 
-            setRouteTimeLabels(schoolId, drivingText, transitText, walkingText);
+            // 1. If user provided a Google Maps API key, fetch exact Google Maps Routes durations directly
+            if (apiKey) {
+                try {
+                    const [gDrive, gTransit, gWalk] = await Promise.all([
+                        fetchGoogleRouteDuration(origin, school, 'DRIVE', apiKey),
+                        fetchGoogleRouteDuration(origin, school, 'TRANSIT', apiKey),
+                        fetchGoogleRouteDuration(origin, school, 'WALK', apiKey)
+                    ]);
+                    const drivingText = gDrive || '--';
+                    const transitText = gTransit || '--';
+                    const walkingText = gWalk || '--';
+                    setRouteTimeLabels(schoolId, drivingText, transitText, walkingText);
+                    routeDurationCache[cacheKey] = { driving: drivingText, transit: transitText, walking: walkingText };
+                    return;
+                } catch (err) {
+                    console.warn('Google Routes API Fehler, verwende unkalibrierte Routing-Daten:', err);
+                }
+            }
 
-            // Refine fastest driving & walking route times via live OSRM road network routing
+            // 2. Otherwise use raw, uncalibrated routing engine durations directly (no artificial multipliers)
+            let drivingText = '--';
+            let transitText = '--';
+            let walkingText = '--';
+
             try {
                 const coords = `${origin.lng},${origin.lat};${school.lng},${school.lat}`;
-                const [driveResp, walkResp] = await Promise.all([
-                    fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false`),
-                    fetch(`https://router.project-osrm.org/route/v1/foot/${coords}?overview=false`)
+                const [driveResp, transitResult, walkResp] = await Promise.all([
+                    fetch(`https://routing.openstreetmap.de/routed-car/route/v1/driving/${coords}?overview=false`),
+                    fetchPublicTransitDuration(origin, school),
+                    fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/driving/${coords}?overview=false`)
                 ]);
                 if (driveResp.ok) {
                     const driveData = await driveResp.json();
@@ -936,17 +1106,30 @@
                         drivingText = formatDurationShort(driveData.routes[0].duration / 60);
                     }
                 }
+                if (transitResult) {
+                    transitText = transitResult;
+                }
                 if (walkResp.ok) {
                     const walkData = await walkResp.json();
                     if (walkData.routes && walkData.routes[0]) {
                         walkingText = formatDurationShort(walkData.routes[0].duration / 60);
                     }
                 }
-                setRouteTimeLabels(schoolId, drivingText, transitText, walkingText);
             } catch (err) {
-                // Keep baseline duration estimates if routing service is unreachable
+                transitText = await fetchPublicTransitDuration(origin, school);
+                try {
+                    const coords = `${origin.lng},${origin.lat};${school.lng},${school.lat}`;
+                    const fallbackDrive = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=false`);
+                    if (fallbackDrive.ok) {
+                        const driveData = await fallbackDrive.json();
+                        if (driveData.routes && driveData.routes[0]) {
+                            drivingText = formatDurationShort(driveData.routes[0].duration / 60);
+                        }
+                    }
+                } catch (e) {}
             }
 
+            setRouteTimeLabels(schoolId, drivingText, transitText, walkingText);
             routeDurationCache[cacheKey] = {
                 driving: drivingText,
                 transit: transitText,
@@ -1500,11 +1683,38 @@
             const modal = document.getElementById('favoritesModal');
             if (!modal) return;
             if (show) {
+                state.favFilters = { name: '', type: 'ALL', district: '', branches: '', infoAbend: '' };
                 renderFavoritesModal();
                 modal.classList.remove('hidden');
             } else {
                 modal.classList.add('hidden');
             }
+        }
+
+        function setFavSort(column) {
+            if (state.favSort.column === column) {
+                state.favSort.direction = state.favSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                state.favSort.column = column;
+                state.favSort.direction = 'asc';
+            }
+            renderFavoritesModal();
+        }
+
+        function updateFavFilter(key, value) {
+            state.favFilters[key] = value;
+            renderFavoritesModal();
+            const activeInput = document.getElementById(`favFilter-${key}`);
+            if (activeInput && activeInput.tagName === 'INPUT') {
+                activeInput.focus();
+                const len = activeInput.value.length;
+                activeInput.setSelectionRange(len, len);
+            }
+        }
+
+        function resetFavFilters() {
+            state.favFilters = { name: '', type: 'ALL', district: '', branches: '', infoAbend: '' };
+            renderFavoritesModal();
         }
 
         function renderFavoritesModal() {
@@ -1531,7 +1741,67 @@
                 return;
             }
 
-            const rowsHtml = favSchools.map(s => {
+            const f = state.favFilters;
+            const filteredFavs = favSchools.filter(s => {
+                if (f.name.trim() !== '') {
+                    const q = f.name.trim().toLowerCase();
+                    if (!(`${s.name} ${s.address}`).toLowerCase().includes(q)) return false;
+                }
+                if (f.type !== 'ALL') {
+                    if (f.type === 'PUBLIC' && s.ownership === 'privat') return false;
+                    else if (f.type === 'PRIVATE' && s.ownership !== 'privat') return false;
+                    else if (['Gymnasium', 'Realschule', 'Montessori'].includes(f.type) && s.type !== f.type) return false;
+                }
+                if (f.district.trim() !== '') {
+                    if (!s.district.toLowerCase().includes(f.district.trim().toLowerCase())) return false;
+                }
+                if (f.branches.trim() !== '') {
+                    const bText = `${s.branches.join(' ')} ${s.languages.join(' ')}`.toLowerCase();
+                    if (!bText.includes(f.branches.trim().toLowerCase())) return false;
+                }
+                if (f.infoAbend.trim() !== '') {
+                    if (!s.infoAbend.toLowerCase().includes(f.infoAbend.trim().toLowerCase())) return false;
+                }
+                return true;
+            });
+
+            const { column, direction } = state.favSort;
+            const dirMult = direction === 'asc' ? 1 : -1;
+
+            filteredFavs.sort((a, b) => {
+                let valA = '';
+                let valB = '';
+                if (column === 'name') {
+                    valA = a.name;
+                    valB = b.name;
+                } else if (column === 'type') {
+                    valA = `${a.type} ${a.ownership} ${a.status}`;
+                    valB = `${b.type} ${b.ownership} ${b.status}`;
+                } else if (column === 'district') {
+                    valA = a.district;
+                    valB = b.district;
+                } else if (column === 'branches') {
+                    valA = a.branches.join(', ');
+                    valB = b.branches.join(', ');
+                } else if (column === 'infoAbend') {
+                    valA = a.infoAbend;
+                    valB = b.infoAbend;
+                }
+                return valA.localeCompare(valB, 'de') * dirMult;
+            });
+
+            const getSortIcon = (col) => {
+                if (state.favSort.column !== col) {
+                    return '<i class="fa-solid fa-sort text-slate-300 ml-1"></i>';
+                }
+                return state.favSort.direction === 'asc'
+                    ? '<i class="fa-solid fa-sort-up text-blue-600 ml-1"></i>'
+                    : '<i class="fa-solid fa-sort-down text-blue-600 ml-1"></i>';
+            };
+
+            const hasActiveFavFilters = f.name !== '' || f.type !== 'ALL' || f.district !== '' || f.branches !== '' || f.infoAbend !== '';
+
+            const rowsHtml = filteredFavs.length > 0 ? filteredFavs.map(s => {
                 const vis = getTypeVisuals(s);
                 const ownInfo = getOwnershipBadgeInfo(s);
                 const distInfo = s._distanceKm !== undefined
@@ -1563,19 +1833,67 @@
                         </td>
                     </tr>
                 `;
-            }).join('');
+            }).join('') : `
+                <tr>
+                    <td colspan="6" class="p-6 text-center text-slate-500 text-xs">
+                        Keine Favoriten entsprechen den gewählten Spaltenfiltern.
+                        <button onclick="resetFavFilters()" class="ml-1.5 text-blue-600 hover:underline font-semibold cursor-pointer">Filter zurücksetzen</button>
+                    </td>
+                </tr>
+            `;
+
+            const escapeAttr = (str) => String(str || '').replace(/"/g, '&quot;');
 
             body.innerHTML = `
-                <div class="overflow-x-auto">
+                <div class="flex items-center justify-between mb-2 text-[11px] text-slate-500">
+                    <span>${filteredFavs.length} von ${favSchools.length} Favoriten angezeigt</span>
+                    ${hasActiveFavFilters ? '<button onclick="resetFavFilters()" class="text-blue-600 hover:underline font-semibold cursor-pointer"><i class="fa-solid fa-filter-circle-xmark mr-1"></i>Tabellenfilter zurücksetzen</button>' : ''}
+                </div>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
                     <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr class="border-b border-slate-200 bg-slate-50">
-                                <th class="p-2.5 font-bold text-slate-700">Schule</th>
-                                <th class="p-2.5 font-bold text-slate-700">Schulart &amp; Träger</th>
-                                <th class="p-2.5 font-bold text-slate-700">Bezirk / Ort</th>
-                                <th class="p-2.5 font-bold text-slate-700">Zweige / Abschlüsse</th>
-                                <th class="p-2.5 font-bold text-slate-700">Infoabend 2027</th>
-                                <th class="p-2.5 font-bold text-slate-700 text-right">Aktion</th>
+                            <tr class="border-b border-slate-200 bg-slate-50 select-none">
+                                <th onclick="setFavSort('name')" class="p-2.5 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">
+                                    Schule ${getSortIcon('name')}
+                                </th>
+                                <th onclick="setFavSort('type')" class="p-2.5 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">
+                                    Schulart &amp; Träger ${getSortIcon('type')}
+                                </th>
+                                <th onclick="setFavSort('district')" class="p-2.5 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">
+                                    Bezirk / Ort ${getSortIcon('district')}
+                                </th>
+                                <th onclick="setFavSort('branches')" class="p-2.5 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">
+                                    Zweige / Abschlüsse ${getSortIcon('branches')}
+                                </th>
+                                <th onclick="setFavSort('infoAbend')" class="p-2.5 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer whitespace-nowrap">
+                                    Infoabend 2027 ${getSortIcon('infoAbend')}
+                                </th>
+                                <th class="p-2.5 font-bold text-slate-700 text-right whitespace-nowrap">Aktion</th>
+                            </tr>
+                            <tr class="border-b border-slate-200 bg-slate-100/70">
+                                <th class="p-1.5 font-normal">
+                                    <input id="favFilter-name" type="text" value="${escapeAttr(f.name)}" oninput="updateFavFilter('name', this.value)" placeholder="Schule filtern..." class="w-full px-2 py-1 bg-white border border-slate-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                </th>
+                                <th class="p-1.5 font-normal">
+                                    <select id="favFilter-type" onchange="updateFavFilter('type', this.value)" class="w-full px-1.5 py-1 bg-white border border-slate-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        <option value="ALL" ${f.type === 'ALL' ? 'selected' : ''}>Alle</option>
+                                        <option value="Gymnasium" ${f.type === 'Gymnasium' ? 'selected' : ''}>Gymnasium</option>
+                                        <option value="Realschule" ${f.type === 'Realschule' ? 'selected' : ''}>Realschule</option>
+                                        <option value="Montessori" ${f.type === 'Montessori' ? 'selected' : ''}>Montessori</option>
+                                        <option value="PUBLIC" ${f.type === 'PUBLIC' ? 'selected' : ''}>Öffentlich</option>
+                                        <option value="PRIVATE" ${f.type === 'PRIVATE' ? 'selected' : ''}>Privat</option>
+                                    </select>
+                                </th>
+                                <th class="p-1.5 font-normal">
+                                    <input id="favFilter-district" type="text" value="${escapeAttr(f.district)}" oninput="updateFavFilter('district', this.value)" placeholder="Bezirk..." class="w-full px-2 py-1 bg-white border border-slate-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                </th>
+                                <th class="p-1.5 font-normal">
+                                    <input id="favFilter-branches" type="text" value="${escapeAttr(f.branches)}" oninput="updateFavFilter('branches', this.value)" placeholder="Zweig / Sprache..." class="w-full px-2 py-1 bg-white border border-slate-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                </th>
+                                <th class="p-1.5 font-normal">
+                                    <input id="favFilter-infoAbend" type="text" value="${escapeAttr(f.infoAbend)}" oninput="updateFavFilter('infoAbend', this.value)" placeholder="Termin..." class="w-full px-2 py-1 bg-white border border-slate-300 rounded text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                </th>
+                                <th class="p-1.5"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200">
@@ -1679,6 +1997,7 @@
         window.addEventListener('load', async () => {
             initMap();
             updateFavBadge();
+            updateApiKeyHeaderIndicator();
             await loadSchoolsData();
             applyFilters();
         });
