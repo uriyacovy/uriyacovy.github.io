@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Münchner Gymnasien, Realschulen &amp; Montessori 2027/28 – Schulkarte</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <style>
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            min-height: 300px;
+            z-index: 1;
+            background: #e2e8f0;
+        }
+        /* Leaflet Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px;
+            box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.2), 0 4px 10px -2px rgba(0, 0, 0, 0.1);
+            padding: 0;
+            overflow: hidden;
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            width: 340px !important;
+            max-width: 86vw !important;
+        }
+        .leaflet-popup-close-button {
+            top: 10px !important;
+            right: 10px !important;
+            color: #475569 !important;
+            background: rgba(255,255,255,0.9) !important;
+            border-radius: 9999px;
+            width: 24px !important;
+            height: 24px !important;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+            z-index: 10;
+        }
+        .leaflet-popup-close-button:hover {
+            background: #ffffff !important;
+            color: #0f172a !important;
+        }
+        /* Custom Map Pins */
+        .custom-pin {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 11px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .custom-pin:hover {
+            transform: scale(1.22);
+            z-index: 1000 !important;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+        }
+        .pin-gym { background-color: #1d4ed8; }
+        .pin-real { background-color: #047857; }
+        .pin-mont { background-color: #b45309; }
+        .pin-fav {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 0 2px #f59e0b, 0 4px 10px rgba(0,0,0,0.4) !important;
+        }
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Mobile bottom sheet */
+        @media (max-width: 767px) {
+            .sidebar-panel {
+                transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen w-screen flex flex-col">
+
+    <!-- Top Header Bar -->
+    <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 z-30 shadow-sm shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-700 via-amber-600 to-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <i class="fa-solid fa-graduation-cap text-base"></i>
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">München Schulen 2027/28</h1>
+                    <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                        Google Maps &amp; RBS
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate">56 Gymnasien · 41 Realschulen · 8 Montessori-Schulen</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button onclick="toggleDatesModal(true)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer" title="Wichtige Übertrittstermine 2027">
+                <i class="fa-regular fa-calendar-check"></i>
+                <span class="hidden md:inline">Termine 2027</span>
+            </button>
+
+            <button onclick="toggleFavoritesModal(true)" class="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition cursor-pointer">
+                <i class="fa-solid fa-star text-amber-500"></i>
+                <span class="hidden sm:inline">Merkliste</span>
+                <span id="favCountBadge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-slate-800 text-white">0</span>
+            </button>
+
+            <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-900 text-white transition cursor-pointer" title="Für Google My Maps / Excel als CSV exportieren">
+                <i class="fa-solid fa-download"></i>
+                <span class="hidden lg:inline">My Maps CSV</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Split Layout -->
+    <div class="flex-1 flex relative overflow-hidden">
+        
+        <!-- Left Sidebar: Search, Filters & School Cards -->
+        <aside id="sidebarPanel" class="sidebar-panel fixed md:static inset-x-0 bottom-0 top-[56px] md:top-auto z-20 w-full md:w-[400px] lg:w-[440px] bg-white border-r border-slate-200 flex flex-col shadow-xl md:shadow-none translate-y-full md:translate-y-0">
+            
+            <!-- Filters Panel -->
+            <div class="p-3 bg-slate-50/90 border-b border-slate-200 space-y-2.5 shrink-0">
+                
+                <!-- Search Input -->
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Schulname, Stadtteil, Zweig, Montessori, Sprache..." 
+                        class="w-full pl-8 pr-8 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- School Type Tabs -->
+                <div class="grid grid-cols-4 gap-1 bg-slate-200/80 p-1 rounded-xl">
+                    <button onclick="setTypeFilter('ALL')" id="btnTypeALL" class="py-1.5 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-white text-slate-900 shadow-sm truncate">
+                        Alle (105)
+                    </button>
+                    <button onclick="setTypeFilter('Gymnasium')" id="btnTypeGymnasium" class="py-1.5 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1 truncate">
+                        <span class="w-2 h-2 rounded-full bg-blue-700 shrink-0"></span> Gym (56)
+                    </button>
+                    <button onclick="setTypeFilter('Realschule')" id="btnTypeRealschule" class="py-1.5 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1 truncate">
+                        <span class="w-2 h-2 rounded-full bg-emerald-700 shrink-0"></span> Real (41)
+                    </button>
+                    <button onclick="setTypeFilter('Montessori')" id="btnTypeMontessori" class="py-1.5 px-1 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1 truncate">
+                        <span class="w-2 h-2 rounded-full bg-amber-700 shrink-0"></span> Monte (8)
+                    </button>
+                </div>
+
+                <!-- Sub-Category: Public vs. Private (Staatl. anerkannt / genehmigt) -->
+                <div class="bg-white border border-slate-200 rounded-xl p-1.5 space-y-1">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Träger &amp; Rechtsstatus (Unterkategorie)</span>
+                        <span id="subCatSummary" class="text-[10px] font-medium text-slate-500">Alle 105 Schulen</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1">
+                        <button onclick="setSubCategoryFilter('ALL')" id="btnSubALL" class="py-1 px-1 rounded-lg text-[10px] font-semibold transition cursor-pointer bg-slate-800 text-white truncate" title="Alle Schulen anzeigen">
+                            Alle
+                        </button>
+                        <button onclick="setSubCategoryFilter('PUBLIC')" id="btnSubPUBLIC" class="py-1 px-1 rounded-lg text-[10px] font-semibold transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200 truncate" title="Öffentliche Schulen (städtisch & staatlich)">
+                            Öffentlich
+                        </button>
+                        <button onclick="setSubCategoryFilter('PRIVATE_ALL')" id="btnSubPRIVATE_ALL" class="py-1 px-1 rounded-lg text-[10px] font-semibold transition cursor-pointer bg-purple-50 text-purple-800 hover:bg-purple-100 truncate" title="Alle Privatschulen">
+                            Privat
+                        </button>
+                        <button onclick="setSubCategoryFilter('PRIVATE_ANERKANNT')" id="btnSubPRIVATE_ANERKANNT" class="py-1 px-1 rounded-lg text-[10px] font-semibold transition cursor-pointer bg-indigo-50 text-indigo-800 hover:bg-indigo-100 truncate" title="Privatschulen: staatlich anerkannt (reguläre Übertrittsregeln)">
+                            Anerkannt
+                        </button>
+                        <button onclick="setSubCategoryFilter('PRIVATE_GENEHMIGT')" id="btnSubPRIVATE_GENEHMIGT" class="py-1 px-1 rounded-lg text-[10px] font-semibold transition cursor-pointer bg-rose-50 text-rose-800 hover:bg-rose-100 truncate" title="Privatschulen: staatlich genehmigt (eigene Aufnahmekriterien)">
+                            Genehmigt
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dropdown Filters -->
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="ownershipFilter" onchange="applyFilters()" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Träger-Detail: Alle</option>
+                        <option value="städtisch">Öffentlich: Städtisch</option>
+                        <option value="staatlich">Öffentlich: Staatlich</option>
+                        <option value="privat">Privat (alle)</option>
+                        <option value="anerkannt">Privat: staatl. anerkannt</option>
+                        <option value="genehmigt">Privat: staatl. genehmigt</option>
+                    </select>
+
+                    <select id="branchFilter" onchange="applyFilters()" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Zweig / Abschluss: Alle</option>
+                        <optgroup label="Gymnasium Ausbildungsrichtungen">
+                            <option value="NTG">Naturwiss.-technolog. (NTG)</option>
+                            <option value="SG">Sprachlich (SG)</option>
+                            <option value="WSG">Wirtschafts-/Sozialwiss. (WSG)</option>
+                            <option value="MuG">Musisch (MuG)</option>
+                            <option value="HG">Humanistisch (HG)</option>
+                        </optgroup>
+                        <optgroup label="Realschule Wahlpflichtfächer">
+                            <option value="WPF I">WPF I (Mathe/Physik/Chemie)</option>
+                            <option value="WPF II">WPF II (Wirtschaft/BwR)</option>
+                            <option value="WPF IIIa">WPF IIIa (Französisch)</option>
+                            <option value="WPF IIIb">WPF IIIb (Kunst/Werken/Sozial/IT)</option>
+                        </optgroup>
+                        <optgroup label="Montessori Schularten">
+                            <option value="Grund- & Mittelschule">Montessori Grund- &amp; Mittelschule</option>
+                            <option value="Fachoberschule">Montessori Fachoberschule (FOS)</option>
+                            <option value="Förderzentrum">Montessori Inklusiv / Förderzentrum</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- Feature Filter Chips -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="toggleChipFilter('ganztag')" id="chipGanztag" class="px-2.5 py-1 rounded-full text-[11px] font-medium border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                        <i class="fa-solid fa-clock mr-1 text-slate-400"></i>Ganztag / Hort
+                    </button>
+                    <button onclick="toggleChipFilter('bilingual')" id="chipBilingual" class="px-2.5 py-1 rounded-full text-[11px] font-medium border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                        <i class="fa-solid fa-earth-europe mr-1 text-slate-400"></i>Bilingual / Int.
+                    </button>
+                    <button onclick="toggleChipFilter('favoritesOnly')" id="chipFavOnly" class="px-2.5 py-1 rounded-full text-[11px] font-medium border border-slate-300 bg-white text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                        <i class="fa-solid fa-star mr-1 text-amber-400"></i>Nur Merkliste
+                    </button>
+                    <button onclick="toggleHomeBox()" id="chipHomeDist" class="px-2.5 py-1 rounded-full text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer">
+                        <i class="fa-solid fa-house-chimney mr-1"></i>Entfernung
+                    </button>
+                </div>
+
+                <!-- Home Address Distance Box -->
+                <div id="homeLocationBox" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-indigo-900"><i class="fa-solid fa-route mr-1"></i>Schulweg-Entfernung berechnen</span>
+                        <button onclick="clearHomeLocation()" id="clearHomeBtn" class="hidden text-[10px] text-indigo-600 hover:underline cursor-pointer">Zurücksetzen</button>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="homeAddressInput" placeholder="Wohnadresse in München (z.B. Marienplatz 1)" 
+                            onkeydown="if(event.key==='Enter') geocodeHomeAddress()"
+                            class="flex-1 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button onclick="geocodeHomeAddress()" id="geocodeBtn" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-medium transition cursor-pointer shrink-0">
+                            Setzen
+                        </button>
+                    </div>
+                    <p id="homeStatusText" class="text-[10px] text-indigo-700 leading-tight">Sortiert Schulen automatisch nach Luftlinie &amp; geschätzter MVV-/Rad-Zeit.</p>
+                </div>
+
+                <!-- Count & Sort Bar -->
+                <div class="flex items-center justify-between pt-0.5 text-[11px] text-slate-500">
+                    <span id="resultsCountLabel" class="font-semibold text-slate-700">105 Schulen angezeigt</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="resetAllFilters()" id="resetFiltersBtn" class="hidden text-blue-600 hover:underline font-medium cursor-pointer">Filter zurücksetzen</button>
+                        <select id="sortSelect" onchange="applyFilters()" class="bg-transparent font-medium text-slate-600 focus:outline-none cursor-pointer">
+                            <option value="name">Sortierung: Name A–Z</option>
+                            <option value="district">Sortierung: Stadtbezirk / Ort</option>
+                            <option value="distance" id="sortDistanceOption" disabled>Sortierung: Entfernung</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable School List -->
+            <div id="schoolListContainer" class="flex-1 overflow-y-auto p-2.5 space-y-2 bg-slate-50/50">
+                <!-- Populated via JS -->
+            </div>
+        </aside>
+
+        <!-- Right Interactive Map Canvas -->
+        <main class="flex-1 relative h-full w-full">
+            <div id="map"></div>
+
+            <!-- Google Maps Layer Switcher & Legend -->
+            <div class="absolute top-3 right-3 z-10 flex flex-col items-end gap-2">
+                <div class="bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-md p-1 flex gap-1">
+                    <button onclick="setMapStyle('roadmap')" id="mapStyleRoadmap" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white transition cursor-pointer">
+                        Karte
+                    </button>
+                    <button onclick="setMapStyle('hybrid')" id="mapStyleHybrid" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                        Hybrid
+                    </button>
+                    <button onclick="setMapStyle('satellite')" id="mapStyleSatellite" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                        Satellit
+                    </button>
+                </div>
+
+                <!-- Map Legend -->
+                <div class="bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-sm px-3 py-2 text-[11px] space-y-1.5 hidden sm:block">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-blue-700 border border-white shadow-sm"></span>
+                        <span class="font-medium text-slate-700">Gymnasium (56)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-700 border border-white shadow-sm"></span>
+                        <span class="font-medium text-slate-700">Realschule (41)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-amber-700 border border-white shadow-sm"></span>
+                        <span class="font-medium text-slate-700">Montessori (8)</span>
+                    </div>
+                    <div class="flex items-center gap-2 pt-0.5 border-t border-slate-100">
+                        <span class="w-3 h-3 rounded-full bg-amber-400 border-2 border-amber-600"></span>
+                        <span class="text-slate-500">Merkliste</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fit Bounds Button -->
+            <button onclick="fitMapToVisible()" class="absolute bottom-7 right-3 z-10 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-md rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Alle sichtbaren Schulen zeigen">
+                <i class="fa-solid fa-expand text-blue-600"></i>
+                <span class="hidden sm:inline">Alle zeigen</span>
+            </button>
+
+            <!-- Mobile Bottom Drawer Toggle -->
+            <div class="md:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-30">
+                <button onclick="toggleMobileSidebar()" id="mobileToggleBtn" class="bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-xl font-semibold text-xs flex items-center gap-2 border border-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-list-ul"></i>
+                    <span id="mobileToggleText">Schulliste anzeigen (105)</span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal: Übertrittstermine 2027 -->
+    <div id="datesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i class="fa-regular fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-sm sm:text-base">Übertrittstermine &amp; Aufnahme 2027</h2>
+                        <p class="text-xs text-slate-500">Gymnasien, Realschulen &amp; Montessori-Schulen (Schuljahr 2027/28)</p>
+                    </div>
+                </div>
+                <button onclick="toggleDatesModal(false)" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700">
+                <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
+                    <div class="font-bold text-blue-900 mb-1">1. Ausgabe des Übertrittszeugnisses (4. Klasse)</div>
+                    <p class="text-blue-800 text-xs leading-relaxed"><strong>Montag, 03. Mai 2027</strong> an allen staatlichen und staatlich anerkannten bayerischen Grundschulen.</p>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 mb-1.5">GYMNASIUM (staatlich &amp; städtisch)</span>
+                        <div class="font-bold text-slate-900">Haupttermin Einschreibung: Mo, 10. Mai 2027</div>
+                        <p class="text-xs text-slate-600 mt-1">In Ausnahmefällen 11.–14. Mai 2027. Erforderlicher Notendurchschnitt (D, M, HSU): <strong>bis 2,33</strong>. Ab 2,66 ist der Probeunterricht erforderlich.</p>
+                        <div class="mt-2 pt-2 border-t border-slate-200 text-xs">
+                            <strong>Probeunterricht:</strong> 01. – 03. Juni 2027
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 mb-1.5">REALSCHULE (staatlich &amp; städtisch)</span>
+                        <div class="font-bold text-slate-900">Einschreibung: 10. – 14. Mai 2027</div>
+                        <p class="text-xs text-slate-600 mt-1">Erforderlicher Notendurchschnitt (D, M, HSU): <strong>bis 2,66</strong>. Ab 3,00 ist der Probeunterricht erforderlich.</p>
+                        <div class="mt-2 pt-2 border-t border-slate-200 text-xs">
+                            <strong>Probeunterricht:</strong> 01. – 03. Juni 2027
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                    <div class="font-bold text-amber-900 mb-1"><i class="fa-solid fa-seedling mr-1.5"></i>Montessori-Schulen &amp; staatlich genehmigte Privatschulen</div>
+                    <p class="text-xs text-amber-900 leading-relaxed">
+                        Montessori-Schulen (Grund- &amp; Mittelschulen, Jgst. 1–10) sind <strong>staatlich genehmigte</strong> Ersatzschulen und nicht an den Übertrittsschnitt gebunden. Die Aufnahme erfolgt über schuleigene Informationsabende, Hospitationen und Kennenlerntage (oft bereits ab Herbst 2026 / Frühjahr 2027). Für die <strong>Montessori-Fachoberschule (FOS)</strong> gelten eigene Aufnahmekriterien für die 11. Klasse.
+                    </p>
+                </div>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+                <button onclick="toggleDatesModal(false)" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 cursor-pointer">Schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Merkliste & Vergleich -->
+    <div id="favoritesModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-sm sm:text-base">Meine Schul-Merkliste &amp; Vergleich</h2>
+                        <p class="text-xs text-slate-500">Favoriten werden automatisch im Browser gespeichert</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="clearAllFavorites()" id="clearFavsBtn" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 border border-red-200 cursor-pointer">
+                        Alle entfernen
+                    </button>
+                    <button onclick="toggleFavoritesModal(false)" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="favoritesModalBody" class="p-5 overflow-y-auto flex-1"></div>
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+                <span class="text-[11px] text-slate-500">Tipp: Klicken Sie auf den Stern bei einer Schule, um sie zu vergleichen.</span>
+                <button onclick="toggleFavoritesModal(false)" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 cursor-pointer">Schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBanner" class="hidden fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Aktion ausgeführt</span>
+    </div>
+
+    <!-- Hidden File Input for manual JSON load fallback -->
+    <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" onchange="handleManualJsonUpload(event)">
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // =========================================================================
+        // DATASET LOADED EXTERNALLY FROM schools_data.json (WITH FALLBACK)
+        // =========================================================================
+        let SCHOOLS = [];
+
+        async function loadSchoolsData() {
+            const listContainer = document.getElementById('schoolListContainer');
+            if (listContainer) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-10 px-4 text-slate-500">
+                        <i class="fa-solid fa-spinner fa-spin text-xl text-blue-600 mb-2"></i>
+                        <p class="text-xs font-medium">Lade Schuldaten aus <code>schools_data.json</code>...</p>
+                    </div>
+                `;
+            }
+
+            try {
+                // Attempt standard relative fetch first (works on HTTP/HTTPS servers & GitHub Pages)
+                const response = await fetch('schools_data.json', { cache: 'no-cache' });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status} (${response.statusText})`);
+                }
+                const data = await response.json();
+                if (!Array.isArray(data)) {
+                    throw new Error('Ungültiges JSON-Format: Array erwartet.');
+                }
+                SCHOOLS = data;
+            } catch (error) {
+                console.warn('Automatisches Laden von schools_data.json fehlgeschlagen (z.B. bei lokalem file:// Aufruf oder Sandbox-Vorschau):', error);
+                if (listContainer) {
+                    listContainer.innerHTML = `
+                        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-3">
+                            <div class="font-bold flex items-center gap-1.5 text-amber-900">
+                                <i class="fa-solid fa-folder-open text-amber-600"></i>
+                                <span>schools_data.json manuell auswählen oder per Server starten</span>
+                            </div>
+                            <p class="text-amber-900/90 leading-relaxed">
+                                Der Browser hat den automatischen Zugriff auf <code>schools_data.json</code> blockiert (typisch beim direkten Öffnen via <code>file://</code> oder in einer isolierten Vorschau).
+                            </p>
+                            <div class="flex flex-col gap-2 pt-1">
+                                <button onclick="document.getElementById('jsonFileInput').click()" class="w-full py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+                                    <i class="fa-solid fa-upload"></i>
+                                    <span>schools_data.json jetzt auswählen</span>
+                                </button>
+                                <button onclick="loadSchoolsData()" class="w-full py-1.5 px-3 rounded-lg bg-white hover:bg-amber-100/60 text-amber-900 border border-amber-300 font-medium text-[11px] transition cursor-pointer">
+                                    <i class="fa-solid fa-rotate-right mr-1"></i>Erneut versuchen
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-amber-800/80 border-t border-amber-200/80 pt-2">
+                                <strong>Hinweis für Webserver / Google Sites:</strong> Legen Sie <code>munich_schools_map.html</code> und <code>schools_data.json</code> zusammen in denselben Web-Ordner.
+                            </p>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function handleManualJsonUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed)) {
+                        throw new Error('Die JSON-Datei enthält kein gültiges Schul-Array.');
+                    }
+                    SCHOOLS = parsed;
+                    applyFilters();
+                    fitMapToVisible();
+                    showToast(`${SCHOOLS.length} Schulen erfolgreich geladen`);
+                } catch (err) {
+                    showToast('Fehler beim Lesen der JSON-Datei');
+                    console.error(err);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // =========================================================================
+        // APPLICATION STATE & GOOGLE MAPS TILE LAYERS
+        // =========================================================================
+        const state = {
+            typeFilter: 'ALL',
+            subCategoryFilter: 'ALL',
+            ganztag: false,
+            bilingual: false,
+            favoritesOnly: false,
+            favorites: [],
+            filteredSchools: [],
+            selectedSchoolId: null,
+            homeCoords: null,
+            mobileSidebarOpen: false,
+            mapStyle: 'roadmap'
+        };
+
+        try {
+            const savedFavs = JSON.parse(localStorage.getItem('muc_schools_favs_2027') || '[]');
+            if (Array.isArray(savedFavs)) state.favorites = savedFavs;
+        } catch (e) {
+            state.favorites = [];
+        }
+
+        let map = null;
+        let tileLayers = {};
+        let markersLayer = null;
+        let homeMarker = null;
+        let markersById = {};
+
+        function initMap() {
+            if (typeof L === 'undefined') {
+                console.error('Leaflet library failed to load.');
+                return;
+            }
+
+            map = L.map('map', {
+                center: [48.1374, 11.5755],
+                zoom: 12,
+                zoomControl: true
+            });
+
+            tileLayers = {
+                roadmap: L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                    maxZoom: 20,
+                    attribution: 'Kartendaten &copy; Google'
+                }),
+                hybrid: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                    maxZoom: 20,
+                    attribution: 'Kartendaten &copy; Google'
+                }),
+                satellite: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                    maxZoom: 20,
+                    attribution: 'Bilddaten &copy; Google'
+                })
+            };
+
+            tileLayers.roadmap.addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+
+            setTimeout(() => {
+                if (map) map.invalidateSize();
+            }, 150);
+        }
+
+        function setMapStyle(styleKey) {
+            if (!map || !tileLayers[styleKey]) return;
+            Object.values(tileLayers).forEach(layer => {
+                if (map.hasLayer(layer)) map.removeLayer(layer);
+            });
+            tileLayers[styleKey].addTo(map);
+            state.mapStyle = styleKey;
+
+            const styleButtons = {
+                roadmap: 'mapStyleRoadmap',
+                hybrid: 'mapStyleHybrid',
+                satellite: 'mapStyleSatellite'
+            };
+
+            Object.entries(styleButtons).forEach(([key, btnId]) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                if (key === styleKey) {
+                    btn.classList.add('bg-slate-800', 'text-white');
+                    btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                } else {
+                    btn.classList.remove('bg-slate-800', 'text-white');
+                    btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+            });
+        }
+
+        // =========================================================================
+        // MARKERS & POPUP BUILDER
+        // =========================================================================
+        function getOwnershipBadgeInfo(school) {
+            const isPrivate = school.ownership === 'privat';
+            const isGenehmigt = school.status && school.status.includes('genehmigt');
+            if (!isPrivate) {
+                const carrierLabel = school.ownership === 'städtisch' ? 'Städtisch' : 'Staatlich';
+                return {
+                    category: 'Öffentlich',
+                    badgeText: `Öffentlich (${carrierLabel})`,
+                    shortBadge: `Öffentlich · ${carrierLabel}`,
+                    badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+                    popupBadgeClass: 'bg-white/25 text-white'
+                };
+            }
+            if (isGenehmigt) {
+                return {
+                    category: 'Privat',
+                    badgeText: 'Privat · staatl. genehmigt',
+                    shortBadge: 'Privat · staatl. genehmigt',
+                    badgeClass: 'bg-rose-50 text-rose-800 border border-rose-200',
+                    popupBadgeClass: 'bg-rose-500/90 text-white'
+                };
+            }
+            return {
+                category: 'Privat',
+                badgeText: 'Privat · staatl. anerkannt',
+                shortBadge: 'Privat · staatl. anerkannt',
+                badgeClass: 'bg-purple-50 text-purple-800 border border-purple-200',
+                popupBadgeClass: 'bg-purple-600/90 text-white'
+            };
+        }
+
+        function getTypeVisuals(school) {
+            if (school.type === 'Gymnasium') {
+                return {
+                    pinClass: 'pin-gym',
+                    letter: 'G',
+                    badgeBg: 'bg-blue-100 text-blue-800',
+                    popupHeaderBg: 'bg-blue-700',
+                    label: 'Gymnasium'
+                };
+            }
+            if (school.type === 'Realschule') {
+                return {
+                    pinClass: 'pin-real',
+                    letter: 'R',
+                    badgeBg: 'bg-emerald-100 text-emerald-800',
+                    popupHeaderBg: 'bg-emerald-700',
+                    label: 'Realschule'
+                };
+            }
+            return {
+                pinClass: 'pin-mont',
+                letter: 'M',
+                badgeBg: 'bg-amber-100 text-amber-900',
+                popupHeaderBg: 'bg-amber-700',
+                label: school.subType ? `Montessori · ${school.subType}` : 'Montessori'
+            };
+        }
+
+        function createSchoolMarker(school) {
+            const isFav = state.favorites.includes(school.id);
+            const vis = getTypeVisuals(school);
+
+            const iconHtml = `<div class="custom-pin ${vis.pinClass} ${isFav ? 'pin-fav' : ''}" style="width:28px;height:28px;">${vis.letter}</div>`;
+
+            const icon = L.divIcon({
+                html: iconHtml,
+                className: '',
+                iconSize: [28, 28],
+                iconAnchor: [14, 14],
+                popupAnchor: [0, -14]
+            });
+
+            const marker = L.marker([school.lat, school.lng], { icon });
+            marker.bindPopup(() => buildPopupHTML(school), { maxWidth: 360 });
+            marker.on('click', () => {
+                highlightCardInSidebar(school.id);
+            });
+            return marker;
+        }
+
+        function buildPopupHTML(school) {
+            const isFav = state.favorites.includes(school.id);
+            const vis = getTypeVisuals(school);
+            const ownInfo = getOwnershipBadgeInfo(school);
+            const distText = school._distanceKm !== undefined
+                ? `<div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-semibold mt-1">
+                    <i class="fa-solid fa-route"></i> ${school._distanceKm.toFixed(1)} km Luftlinie (~${estimateTransitMinutes(school._distanceKm)} Min. MVV/Rad)
+                   </div>`
+                : '';
+
+            const branchesHtml = school.branches.map(b =>
+                `<span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-medium border border-slate-200">${b}</span>`
+            ).join(' ');
+
+            const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(school.name + ' ' + school.address)}`;
+            const sourcePill = school.sourceTag
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/20 text-white">${school.sourceTag}</span>`
+                : '';
+
+            const admissionHint = school.ownership === 'privat'
+                ? (school.status.includes('genehmigt')
+                    ? `<div class="bg-rose-50 border border-rose-200 rounded-lg p-2 text-[11px] text-rose-900"><i class="fa-solid fa-shield-halved mr-1 text-rose-600"></i><strong>Privatschule (staatlich genehmigt):</strong> Eigene Aufnahmekriterien, nicht an den staatlichen Übertrittsschnitt gebunden.</div>`
+                    : `<div class="bg-purple-50 border border-purple-200 rounded-lg p-2 text-[11px] text-purple-900"><i class="fa-solid fa-certificate mr-1 text-purple-600"></i><strong>Privatschule (staatlich anerkannt):</strong> Reguläre staatliche Übertrittsbedingungen (Notenschnitt / Probeunterricht) gelten.</div>`)
+                : '';
+
+            return `
+                <div class="text-slate-800 font-sans">
+                    <div class="${vis.popupHeaderBg} text-white px-4 py-3 pr-9">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-white/20 text-white">
+                                ${vis.label}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${ownInfo.popupBadgeClass}">
+                                ${ownInfo.badgeText}
+                            </span>
+                            ${sourcePill}
+                        </div>
+                        <h3 class="font-bold text-sm leading-snug">${school.name}</h3>
+                    </div>
+
+                    <div class="p-3.5 space-y-2.5 text-xs">
+                        <div>
+                            <div class="text-slate-600 flex items-start gap-1.5">
+                                <i class="fa-solid fa-location-dot text-slate-400 mt-0.5 shrink-0"></i>
+                                <div>
+                                    <span class="font-medium text-slate-800">${school.address}</span>
+                                    <span class="block text-[11px] text-slate-500">Bezirk / Ort: ${school.district}</span>
+                                </div>
+                            </div>
+                            ${distText}
+                        </div>
+
+                        ${admissionHint}
+
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                                ${school.type === 'Montessori' ? 'Schulart & Abschlüsse' : 'Ausbildungsrichtungen / Zweige'}
+                            </div>
+                            <div class="flex flex-wrap gap-1">${branchesHtml}</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Sprachenfolge</span>
+                                <span class="text-slate-700 font-medium">${school.languages.join(', ')}</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Ganztag / Hort</span>
+                                <span class="text-slate-700 font-medium">${school.ganztag}</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-amber-50 border border-amber-200/80 rounded-lg p-2 text-[11px] text-amber-900">
+                            <i class="fa-regular fa-calendar mr-1 text-amber-600"></i>
+                            <strong>Infoabend / Termine 2027:</strong> ${school.infoAbend}
+                        </div>
+
+                        ${school.notes ? `<p class="text-[11px] text-slate-600 italic leading-relaxed">${school.notes}</p>` : ''}
+
+                        <div class="pt-1.5 border-t border-slate-100 space-y-1 text-[11px] text-slate-600">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-phone text-slate-400 w-3.5"></i>
+                                <a href="tel:${school.phone.replace(/\s+/g, '')}" class="hover:text-blue-600 font-medium">${school.phone}</a>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-envelope text-slate-400 w-3.5"></i>
+                                <a href="mailto:${school.email}" class="hover:text-blue-600 truncate">${school.email}</a>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex items-center gap-1.5">
+                            <a href="${school.web}" target="_blank" rel="noopener noreferrer" class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold text-center text-[11px] transition">
+                                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Website
+                            </a>
+                            <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] transition" title="In Google Maps öffnen">
+                                <i class="fa-solid fa-diamond-turn-right"></i> Route
+                            </a>
+                            <button onclick="toggleFavorite('${school.id}')" class="py-1.5 px-2.5 rounded-lg border ${isFav ? 'bg-amber-50 border-amber-300 text-amber-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'} font-semibold text-[11px] transition cursor-pointer" title="Auf Merkliste setzen">
+                                <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // FILTERING & SORTING ENGINE
+        // =========================================================================
+        function applyFilters() {
+            if (!SCHOOLS || SCHOOLS.length === 0) return;
+
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const ownership = document.getElementById('ownershipFilter').value;
+            const branch = document.getElementById('branchFilter').value;
+            const sortBy = document.getElementById('sortSelect').value;
+
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', query.length === 0);
+
+            if (state.homeCoords) {
+                SCHOOLS.forEach(s => {
+                    s._distanceKm = haversineKm(state.homeCoords.lat, state.homeCoords.lng, s.lat, s.lng);
+                });
+            } else {
+                SCHOOLS.forEach(s => delete s._distanceKm);
+            }
+
+            const filtered = SCHOOLS.filter(s => {
+                if (state.typeFilter !== 'ALL' && s.type !== state.typeFilter) return false;
+
+                if (state.subCategoryFilter !== 'ALL') {
+                    if (state.subCategoryFilter === 'PUBLIC' && s.ownership === 'privat') return false;
+                    if (state.subCategoryFilter === 'PRIVATE_ALL' && s.ownership !== 'privat') return false;
+                    if (state.subCategoryFilter === 'PRIVATE_ANERKANNT' && (s.ownership !== 'privat' || !s.status.includes('anerkannt'))) return false;
+                    if (state.subCategoryFilter === 'PRIVATE_GENEHMIGT' && (s.ownership !== 'privat' || !s.status.includes('genehmigt'))) return false;
+                }
+
+                if (ownership !== 'ALL') {
+                    if (ownership === 'genehmigt') {
+                        if (s.ownership !== 'privat' || !s.status.includes('genehmigt')) return false;
+                    } else if (ownership === 'anerkannt') {
+                        if (s.ownership !== 'privat' || !s.status.includes('anerkannt')) return false;
+                    } else if (s.ownership !== ownership) {
+                        return false;
+                    }
+                }
+
+                if (branch !== 'ALL') {
+                    const branchBlob = (s.branches.join(' ') + ' ' + (s.subType || '') + ' ' + s.notes).toLowerCase();
+                    if (!branchBlob.includes(branch.toLowerCase())) return false;
+                }
+
+                if (state.ganztag && s.ganztag.toLowerCase().startsWith('nein')) return false;
+                if (state.bilingual && !s.bilingual) return false;
+                if (state.favoritesOnly && !state.favorites.includes(s.id)) return false;
+
+                if (query.length > 0) {
+                    const searchable = [
+                        s.name,
+                        s.type,
+                        s.subType || '',
+                        s.sourceTag || '',
+                        s.district,
+                        s.address,
+                        s.ownership,
+                        s.status,
+                        s.branches.join(' '),
+                        s.languages.join(' '),
+                        s.ganztag,
+                        s.notes,
+                        s.infoAbend
+                    ].join(' ').toLowerCase();
+                    if (!searchable.includes(query)) return false;
+                }
+
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === 'distance' && a._distanceKm !== undefined && b._distanceKm !== undefined) {
+                    return a._distanceKm - b._distanceKm;
+                }
+                if (sortBy === 'district') {
+                    return a.district.localeCompare(b.district, 'de') || a.name.localeCompare(b.name, 'de');
+                }
+                return a.name.localeCompare(b.name, 'de');
+            });
+
+            state.filteredSchools = filtered;
+            renderMarkers(filtered);
+            renderSidebarList(filtered);
+            updateFilterIndicators(filtered.length);
+        }
+
+        function renderMarkers(schools) {
+            if (!markersLayer) return;
+            markersLayer.clearLayers();
+            markersById = {};
+
+            schools.forEach(school => {
+                const marker = createSchoolMarker(school);
+                markersById[school.id] = marker;
+                markersLayer.addLayer(marker);
+            });
+        }
+
+        function renderSidebarList(schools) {
+            const container = document.getElementById('schoolListContainer');
+            if (!container) return;
+
+            if (schools.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 px-4">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-filter-circle-xmark text-lg"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800">Keine Schulen gefunden</h3>
+                        <p class="text-xs text-slate-500 mt-1">Passen Sie Ihre Suchbegriffe oder Filterkriterien an.</p>
+                        <button onclick="resetAllFilters()" class="mt-3 px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer">
+                            Alle Filter zurücksetzen
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = schools.map(s => {
+                const isFav = state.favorites.includes(s.id);
+                const vis = getTypeVisuals(s);
+                const ownInfo = getOwnershipBadgeInfo(s);
+                const isSelected = state.selectedSchoolId === s.id;
+
+                const distBadge = s._distanceKm !== undefined
+                    ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[10px]"><i class="fa-solid fa-route mr-0.5"></i>${s._distanceKm.toFixed(1)} km</span>`
+                    : '';
+
+                const sourceBadge = s.sourceTag
+                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-medium">${s.sourceTag}</span>`
+                    : '';
+
+                return `
+                    <div id="card-${s.id}" onclick="focusSchool('${s.id}')" 
+                        class="p-3 rounded-xl bg-white border ${isSelected ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200 hover:border-slate-300'} shadow-sm transition cursor-pointer group">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${vis.badgeBg}">
+                                        ${vis.label}
+                                    </span>
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${ownInfo.badgeClass}">
+                                        ${ownInfo.shortBadge}
+                                    </span>
+                                    ${distBadge}
+                                    ${sourceBadge}
+                                </div>
+                                <h4 class="font-bold text-xs sm:text-[13px] text-slate-900 group-hover:text-blue-700 transition leading-snug">
+                                    ${s.name}
+                                </h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+                                    <i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${s.address} · <span class="text-slate-600 font-medium">${s.district}</span>
+                                </p>
+                            </div>
+                            <button onclick="event.stopPropagation(); toggleFavorite('${s.id}')" 
+                                class="p-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer shrink-0" title="Auf Merkliste setzen">
+                                <i class="${isFav ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-400 hover:text-amber-500'} text-sm"></i>
+                            </button>
+                        </div>
+
+                        <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600">
+                            <div class="flex flex-wrap gap-1">
+                                ${s.branches.slice(0, 3).map(b => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">${b.split(' (')[0]}</span>`).join('')}
+                                ${s.branches.length > 3 ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">+${s.branches.length - 3}</span>` : ''}
+                            </div>
+                            <span class="text-slate-400 font-medium">${s.languages.join(' · ')}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // INTERACTION & FILTER CONTROLS
+        // =========================================================================
+        function setTypeFilter(type) {
+            state.typeFilter = type;
+            ['ALL', 'Gymnasium', 'Realschule', 'Montessori'].forEach(t => {
+                const btn = document.getElementById(`btnType${t}`);
+                if (!btn) return;
+                if (t === type) {
+                    btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+            applyFilters();
+        }
+
+        function setSubCategoryFilter(subCat) {
+            state.subCategoryFilter = subCat;
+            const styles = {
+                ALL: { active: 'bg-slate-800 text-white', inactive: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
+                PUBLIC: { active: 'bg-slate-700 text-white', inactive: 'bg-slate-100 text-slate-600 hover:bg-slate-200' },
+                PRIVATE_ALL: { active: 'bg-purple-700 text-white', inactive: 'bg-purple-50 text-purple-800 hover:bg-purple-100' },
+                PRIVATE_ANERKANNT: { active: 'bg-indigo-700 text-white', inactive: 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100' },
+                PRIVATE_GENEHMIGT: { active: 'bg-rose-700 text-white', inactive: 'bg-rose-50 text-rose-800 hover:bg-rose-100' }
+            };
+            Object.entries(styles).forEach(([key, cls]) => {
+                const btn = document.getElementById(`btnSub${key}`);
+                if (!btn) return;
+                btn.className = `py-1 px-1 rounded-lg text-[10px] font-semibold transition cursor-pointer truncate ${key === subCat ? cls.active : cls.inactive}`;
+            });
+            applyFilters();
+        }
+
+        function toggleChipFilter(key) {
+            state[key] = !state[key];
+            const chipMap = {
+                ganztag: 'chipGanztag',
+                bilingual: 'chipBilingual',
+                favoritesOnly: 'chipFavOnly'
+            };
+            const el = document.getElementById(chipMap[key]);
+            if (el) {
+                if (state[key]) {
+                    el.classList.remove('bg-white', 'text-slate-600', 'border-slate-300');
+                    el.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                } else {
+                    el.classList.add('bg-white', 'text-slate-600', 'border-slate-300');
+                    el.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                }
+            }
+            applyFilters();
+        }
+
+        function clearSearch() {
+            document.getElementById('searchInput').value = '';
+            applyFilters();
+        }
+
+        function resetAllFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('ownershipFilter').value = 'ALL';
+            document.getElementById('branchFilter').value = 'ALL';
+            state.ganztag = false;
+            state.bilingual = false;
+            state.favoritesOnly = false;
+            state.subCategoryFilter = 'ALL';
+
+            ['chipGanztag', 'chipBilingual', 'chipFavOnly'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('bg-white', 'text-slate-600', 'border-slate-300');
+                    el.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                }
+            });
+
+            setSubCategoryFilter('ALL');
+            setTypeFilter('ALL');
+        }
+
+        function updateFilterIndicators(count) {
+            const label = document.getElementById('resultsCountLabel');
+            if (label) label.textContent = `${count} ${count === 1 ? 'Schule' : 'Schulen'} angezeigt`;
+
+            const mobileText = document.getElementById('mobileToggleText');
+            if (mobileText) mobileText.textContent = `Schulliste anzeigen (${count})`;
+
+            // Update sub-category summary counts for current main school type
+            const typeScope = SCHOOLS.filter(s => state.typeFilter === 'ALL' || s.type === state.typeFilter);
+            const pubCount = typeScope.filter(s => s.ownership !== 'privat').length;
+            const privAnerkanntCount = typeScope.filter(s => s.ownership === 'privat' && s.status.includes('anerkannt')).length;
+            const privGenehmigtCount = typeScope.filter(s => s.ownership === 'privat' && s.status.includes('genehmigt')).length;
+            const subSummary = document.getElementById('subCatSummary');
+            if (subSummary) {
+                subSummary.textContent = `${pubCount} öffentl. · ${privAnerkanntCount + privGenehmigtCount} privat (${privAnerkanntCount} anerk. / ${privGenehmigtCount} genehm.)`;
+            }
+
+            const hasActive = state.typeFilter !== 'ALL'
+                || state.subCategoryFilter !== 'ALL'
+                || document.getElementById('searchInput').value.trim() !== ''
+                || document.getElementById('ownershipFilter').value !== 'ALL'
+                || document.getElementById('branchFilter').value !== 'ALL'
+                || state.ganztag
+                || state.bilingual
+                || state.favoritesOnly;
+
+            const resetBtn = document.getElementById('resetFiltersBtn');
+            if (resetBtn) resetBtn.classList.toggle('hidden', !hasActive);
+        }
+
+        function focusSchool(schoolId) {
+            const school = SCHOOLS.find(s => s.id === schoolId);
+            if (!school || !map) return;
+
+            state.selectedSchoolId = schoolId;
+            renderSidebarList(state.filteredSchools);
+
+            if (window.innerWidth < 768 && state.mobileSidebarOpen) {
+                toggleMobileSidebar(false);
+            }
+
+            map.setView([school.lat, school.lng], 15, { animate: true });
+            const marker = markersById[schoolId];
+            if (marker) {
+                setTimeout(() => marker.openPopup(), 220);
+            }
+        }
+
+        function highlightCardInSidebar(schoolId) {
+            state.selectedSchoolId = schoolId;
+            renderSidebarList(state.filteredSchools);
+            const card = document.getElementById(`card-${schoolId}`);
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function fitMapToVisible() {
+            if (!map) return;
+            const visibleMarkers = Object.values(markersById);
+            if (visibleMarkers.length === 0) {
+                map.setView([48.1374, 11.5755], 12);
+                return;
+            }
+            const group = L.featureGroup(visibleMarkers);
+            map.fitBounds(group.getBounds().pad(0.08));
+        }
+
+        // =========================================================================
+        // HOME ADDRESS DISTANCE CALCULATOR (NOMINATIM GEOCODING)
+        // =========================================================================
+        function toggleHomeBox() {
+            const box = document.getElementById('homeLocationBox');
+            if (box) box.classList.toggle('hidden');
+        }
+
+        async function geocodeHomeAddress() {
+            const input = document.getElementById('homeAddressInput');
+            const status = document.getElementById('homeStatusText');
+            const btn = document.getElementById('geocodeBtn');
+            const rawQuery = input ? input.value.trim() : '';
+
+            if (!rawQuery) {
+                showToast('Bitte eine Wohnadresse eingeben');
+                return;
+            }
+
+            const query = rawQuery.toLowerCase().includes('münchen') ? rawQuery : `${rawQuery}, München`;
+            if (btn) btn.disabled = true;
+            if (status) status.textContent = 'Suche Adresse...';
+
+            try {
+                const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(query)}`);
+                const data = await resp.json();
+
+                if (!data || data.length === 0) {
+                    if (status) status.textContent = 'Adresse nicht gefunden. Bitte Straße & Hausnummer prüfen.';
+                    return;
+                }
+
+                const lat = parseFloat(data[0].lat);
+                const lng = parseFloat(data[0].lon);
+                state.homeCoords = { lat, lng, label: data[0].display_name };
+
+                if (homeMarker && map) map.removeLayer(homeMarker);
+                const homeIcon = L.divIcon({
+                    html: '<div class="w-7 h-7 rounded-full bg-indigo-600 border-2 border-white shadow-lg text-white flex items-center justify-center text-xs"><i class="fa-solid fa-house"></i></div>',
+                    className: '',
+                    iconSize: [28, 28],
+                    iconAnchor: [14, 14]
+                });
+                homeMarker = L.marker([lat, lng], { icon: homeIcon }).addTo(map).bindPopup(`<strong>Zuhause</strong><br><span class="text-xs">${rawQuery}</span>`);
+
+                const distOpt = document.getElementById('sortDistanceOption');
+                if (distOpt) distOpt.disabled = false;
+                document.getElementById('sortSelect').value = 'distance';
+                document.getElementById('clearHomeBtn').classList.remove('hidden');
+                if (status) status.textContent = `Aktiv: ${rawQuery} (nach Luftlinie sortiert)`;
+
+                applyFilters();
+                showToast('Schulweg-Entfernung berechnet');
+            } catch (err) {
+                if (status) status.textContent = 'Geocoding derzeit nicht erreichbar.';
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function clearHomeLocation() {
+            state.homeCoords = null;
+            if (homeMarker && map) {
+                map.removeLayer(homeMarker);
+                homeMarker = null;
+            }
+            document.getElementById('homeAddressInput').value = '';
+            document.getElementById('clearHomeBtn').classList.add('hidden');
+            const distOpt = document.getElementById('sortDistanceOption');
+            if (distOpt) distOpt.disabled = true;
+            document.getElementById('sortSelect').value = 'name';
+            document.getElementById('homeStatusText').textContent = 'Sortiert Schulen automatisch nach Luftlinie & geschätzter MVV-/Rad-Zeit.';
+            applyFilters();
+        }
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function estimateTransitMinutes(km) {
+            return Math.max(5, Math.round(km * 4.2 + 5));
+        }
+
+        // =========================================================================
+        // FAVORITES & COMPARISON MODAL
+        // =========================================================================
+        function toggleFavorite(schoolId) {
+            const idx = state.favorites.indexOf(schoolId);
+            if (idx >= 0) {
+                state.favorites.splice(idx, 1);
+                showToast('Von Merkliste entfernt');
+            } else {
+                state.favorites.push(schoolId);
+                showToast('Zur Merkliste hinzugefügt');
+            }
+            try {
+                localStorage.setItem('muc_schools_favs_2027', JSON.stringify(state.favorites));
+            } catch (e) {}
+            updateFavBadge();
+            applyFilters();
+
+            if (markersById[schoolId] && markersById[schoolId].isPopupOpen()) {
+                markersById[schoolId].openPopup();
+            }
+        }
+
+        function updateFavBadge() {
+            const badge = document.getElementById('favCountBadge');
+            if (badge) badge.textContent = state.favorites.length;
+        }
+
+        function toggleFavoritesModal(show) {
+            const modal = document.getElementById('favoritesModal');
+            if (!modal) return;
+            if (show) {
+                renderFavoritesModal();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function renderFavoritesModal() {
+            const body = document.getElementById('favoritesModalBody');
+            const clearBtn = document.getElementById('clearFavsBtn');
+            if (!body) return;
+
+            const favSchools = SCHOOLS.filter(s => state.favorites.includes(s.id));
+
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', favSchools.length === 0);
+            }
+
+            if (favSchools.length === 0) {
+                body.innerHTML = `
+                    <div class="text-center py-10 px-4">
+                        <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-regular fa-star text-xl"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800">Ihre Merkliste ist noch leer</h3>
+                        <p class="text-xs text-slate-500 mt-1">Klicken Sie auf das Stern-Symbol bei einer Schule in der Liste oder auf der Karte, um Schulen hier zu vergleichen.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const rowsHtml = favSchools.map(s => {
+                const vis = getTypeVisuals(s);
+                const ownInfo = getOwnershipBadgeInfo(s);
+                const distInfo = s._distanceKm !== undefined
+                    ? `<div class="text-[10px] font-semibold text-indigo-600 mt-0.5">${s._distanceKm.toFixed(1)} km entfernt</div>`
+                    : '';
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="p-2.5 font-bold text-slate-900">
+                            <a href="${s.web}" target="_blank" rel="noopener noreferrer" class="hover:text-blue-600 hover:underline">${s.name}</a>
+                            <div class="text-[11px] font-normal text-slate-500">${s.address}</div>
+                            ${distInfo}
+                        </td>
+                        <td class="p-2.5">
+                            <div class="flex flex-wrap gap-1">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${vis.badgeBg}">${vis.label}</span>
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${ownInfo.badgeClass}">${ownInfo.badgeText}</span>
+                            </div>
+                        </td>
+                        <td class="p-2.5 text-slate-700">${s.district}</td>
+                        <td class="p-2.5 text-slate-700">${s.branches.join(', ')}</td>
+                        <td class="p-2.5 text-slate-700">${s.infoAbend}</td>
+                        <td class="p-2.5 text-right whitespace-nowrap">
+                            <button onclick="toggleFavoritesModal(false); focusSchool('${s.id}');" class="px-2 py-1 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold mr-1 cursor-pointer" title="Auf Karte zeigen">
+                                <i class="fa-solid fa-location-crosshairs"></i>
+                            </button>
+                            <button onclick="toggleFavorite('${s.id}'); renderFavoritesModal();" class="px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100 font-semibold cursor-pointer" title="Entfernen">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            body.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 bg-slate-50">
+                                <th class="p-2.5 font-bold text-slate-700">Schule</th>
+                                <th class="p-2.5 font-bold text-slate-700">Schulart &amp; Träger</th>
+                                <th class="p-2.5 font-bold text-slate-700">Bezirk / Ort</th>
+                                <th class="p-2.5 font-bold text-slate-700">Zweige / Abschlüsse</th>
+                                <th class="p-2.5 font-bold text-slate-700">Infoabend 2027</th>
+                                <th class="p-2.5 font-bold text-slate-700 text-right">Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function clearAllFavorites() {
+            state.favorites = [];
+            try {
+                localStorage.setItem('muc_schools_favs_2027', JSON.stringify(state.favorites));
+            } catch (e) {}
+            updateFavBadge();
+            applyFilters();
+            renderFavoritesModal();
+            showToast('Merkliste geleert');
+        }
+
+        // =========================================================================
+        // EXPORT TO CSV (GOOGLE MY MAPS COMPATIBLE)
+        // =========================================================================
+        function exportFilteredCSV() {
+            const headers = ['Schulart', 'Unterart', 'Name', 'Kategorie (Öffentlich/Privat)', 'Träger', 'Rechtsstatus (Anerkannt/Genehmigt)', 'Quelle', 'Stadtbezirk/Ort', 'Adresse', 'Breitengrad', 'Längengrad', 'Telefon', 'E-Mail', 'Website', 'Zweige/Abschlüsse', 'Sprachen', 'Ganztag/Hort', 'Infoabend 2027', 'Entfernung (km)'];
+            const rows = state.filteredSchools.map(s => [
+                s.type,
+                s.subType || '',
+                s.name,
+                s.ownership === 'privat' ? 'Privat' : 'Öffentlich',
+                s.ownership,
+                s.status,
+                s.sourceTag || 'RBS Broschüre 2027/28',
+                s.district,
+                s.address,
+                s.lat,
+                s.lng,
+                s.phone,
+                s.email,
+                s.web,
+                s.branches.join(' | '),
+                s.languages.join(' | '),
+                s.ganztag,
+                s.infoAbend,
+                s._distanceKm !== undefined ? s._distanceKm.toFixed(2) : ''
+            ]);
+
+            const csvContent = '\uFEFF' + [headers, ...rows]
+                .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(';'))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `muenchen_schulen_2027_${state.filteredSchools.length}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast(`${state.filteredSchools.length} Schulen als CSV exportiert`);
+        }
+
+        // =========================================================================
+        // MODALS, MOBILE SHEET & TOAST HELPERS
+        // =========================================================================
+        function toggleDatesModal(show) {
+            const modal = document.getElementById('datesModal');
+            if (!modal) return;
+            modal.classList.toggle('hidden', !show);
+        }
+
+        function toggleMobileSidebar(forceState) {
+            const panel = document.getElementById('sidebarPanel');
+            if (!panel) return;
+            state.mobileSidebarOpen = typeof forceState === 'boolean' ? forceState : !state.mobileSidebarOpen;
+            if (state.mobileSidebarOpen) {
+                panel.classList.remove('translate-y-full');
+                panel.classList.add('translate-y-0');
+            } else {
+                panel.classList.add('translate-y-full');
+                panel.classList.remove('translate-y-0');
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            const label = document.getElementById('toastMessage');
+            if (!banner || !label) return;
+            label.textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => banner.classList.add('hidden'), 2600);
+        }
+
+        // =========================================================================
+        // BOOTSTRAP ON LOAD
+        // =========================================================================
+        window.addEventListener('load', async () => {
+            initMap();
+            updateFavBadge();
+            await loadSchoolsData();
+            applyFilters();
+        });
+    </script>
+</body>
+</html>
